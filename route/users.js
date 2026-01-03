@@ -8,4 +8,5 @@ router.get('/', usersController.getUsers);
 router.post('/inscription', userSchema, usersController.userInscription);
 router.post('/login', validateUserSchemaConnexion, usersController.userLogin);
 
+
 module.exports = router;

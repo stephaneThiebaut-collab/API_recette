@@ -1,12 +1,18 @@
 const { User } = require("../creationDB");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+// Source - https://stackoverflow.com/a
+// Posted by Félix Brunet, modified by community. See post 'Timeline' for change history
+// Retrieved 2026-01-01, License - CC BY-SA 4.0
 
 
-exports.getUsers = (req, res) => {
-    // Sample data - in a real application, this data would come from a database
-    //console.log(req.body);
-}
+
+
+exports.getUsers = (req, res, next) => {
+    User.findAll({ attributes: { exclude: ['password'] } })
+        .then(users => res.status(200).json(users))
+        .catch(error => res.status(500).json({ message: 'Error fetching users', error: error.message }));
+};
 
 exports.userInscription = (req, res, next) => {
     const user = User.build({
@@ -34,32 +40,25 @@ exports.userInscription = (req, res, next) => {
 }
 
 exports.userLogin = async (req, res, next) => {
-    // Logic for user login will go here
+    try {
+        const user = await User.findOne({ where: { email: req.body.email } });
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
 
-    const user = await User.findOne({ where: { email: req.body.email } })
-        .then(user => {
-            if (!user) {
-                return res.status(404).json({ message: 'User not found' });
+        bcrypt.compare(req.body.password, user.password, (err, result) => {
+            if (err) {
+                return res.status(500).json({ message: 'Error checking password', error: err.message });
             }
-            else {
-                bcrypt.compare(req.body.password, user.password, function (err, result) {
-                    if (!result) {
-                        return res.status(401).json({ message: 'Invalid password' });
-                    }
-                    console.log(user.uuid);
-                    const token =jwt.sign({
-                        data: { userId: user.uuid }
-                    }, 'secret', { expiresIn: 60 * 60 });
-                    return res.status(200).json({ message: 'You are connected', token: token});
-                });
+            if (!result) {
+                return res.status(401).json({ message: 'Invalid password' });
             }
-        })
-        .catch(error => {
-            return res.status(500).json({ message: 'Error retrieving user', error: error.message });
+
+            console.log(user.uuid);
+            const token = jwt.sign({ data: { userId: user.uuid } }, 'secret', { expiresIn: 60 * 60 });
+            return res.status(200).json({ message: 'You are connected', token: token });
         });
-        return user;
-
-    //     bcrypt.compare(myPlaintextPassword, hash, function(err, result) {
-    //     // result == true
-    // });
+    } catch (error) {
+        return res.status(500).json({ message: 'Error retrieving user', error: error.message });
+    }
 }

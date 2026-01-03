@@ -151,11 +151,12 @@ const favorite_recipes = sequelize.define('favorite_recipes', {
 
 sequelize.sync()
     .then(() => {
-        console.log('Database & tables created!');
+        //console.log('Database & tables created!');
+        return sequelize;
     }
     )
     .catch((error) => {
-        console.error('Error creating database & tables:', error);
+        throw new Error('Unable to create tables : ' + error);
     });
 
 module.exports = { User, recipe, recipe_likes, favorite_recipes };
